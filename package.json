@@ -1,0 +1,16 @@
+{
+  "name": "et5-research-recorder",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Local experimental ET5 gaze recorder",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "check": "node --check server/server.mjs && node --check server/accuracy.mjs && node --check server/recorder.mjs && node --check web/app.js && node --check web/simple.js",
+    "test": "node --test server/tests/*.test.mjs"
+  },
+  "license": "GPL-3.0-only"
+}

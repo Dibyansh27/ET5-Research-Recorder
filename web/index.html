@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#071114">
+  <title>ET5 Eye Data Recorder</title>
+  <link rel="stylesheet" href="/simple.css">
+</head>
+<body>
+  <a class="skip-link" href="#workflowMain">Skip to recorder</a>
+
+  <header class="app-bar" id="appBar">
+    <a class="app-brand" href="/" aria-label="ET5 Eye Data Recorder home">
+      <span class="brand-signal" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>
+        <strong>ET5 Recorder</strong>
+        <small>Local eye data capture</small>
+      </span>
+    </a>
+
+    <div class="app-bar-actions">
+      <div class="connection-pill is-checking" id="connectionPill" role="status" aria-live="polite">
+        <span class="connection-dot" aria-hidden="true"></span>
+        <span id="connectionText">Checking tracker...</span>
+      </div>
+      <a class="advanced-link" href="/advanced.html">Advanced tools</a>
+    </div>
+  </header>
+
+  <main class="workflow" id="workflowMain">
+    <section class="workflow-view setup-view is-active" id="setupView" aria-labelledby="setupTitle">
+      <div class="ambient-orbit orbit-one" aria-hidden="true"></div>
+      <div class="ambient-orbit orbit-two" aria-hidden="true"></div>
+
+      <article class="setup-panel">
+        <p class="eyebrow">NEW SESSION</p>
+        <h1 id="setupTitle">Enter the participant ID</h1>
+        <p class="setup-lead">
+          Choose a recording or a short accuracy test below. Both begin with a
+          fresh automatic calibration.
+        </p>
+
+        <form class="participant-form" id="participantForm" autocomplete="off" novalidate>
+          <label for="participantId">Participant ID</label>
+          <div class="participant-entry">
+            <input
+              id="participantId"
+              name="participant_id"
+              type="text"
+              inputmode="text"
+              maxlength="64"
+              placeholder="For example: 1 or P-001"
+              aria-describedby="participantHint participantError"
+              required
+              autofocus
+            >
+            <button class="primary-action" id="startWorkflowButton" type="submit">
+              <span>Calibrate &amp; start recording</span>
+              <span class="action-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p class="field-hint" id="participantHint">Use a code only. Do not enter a participant's name.</p>
+          <p class="field-error" id="participantError" role="alert" hidden></p>
+        </form>
+
+        <aside class="accuracy-test-card" aria-labelledby="accuracyTestTitle">
+          <div class="accuracy-test-copy">
+            <span class="accuracy-test-icon" aria-hidden="true">
+              <i></i>
+            </span>
+            <div>
+              <p class="eyebrow">QUICK DEVICE CHECK</p>
+              <h2 id="accuracyTestTitle">Test calibration &amp; accuracy</h2>
+              <p id="accuracyTestDescription">
+                Calibrates first, then checks 5 screen positions with 2 brief centre
+                repeats. About 30 seconds. No task recording will start.
+              </p>
+            </div>
+          </div>
+          <button
+            class="secondary-action accuracy-test-action"
+            id="startAccuracyTestButton"
+            type="button"
+            aria-describedby="accuracyTestDescription"
+          >
+            <span>Calibrate &amp; test accuracy</span>
+            <span class="action-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+        </aside>
+
+        <div class="ready-note" id="setupStatusMessage" role="status" aria-live="polite">
+          <span class="ready-note-icon" aria-hidden="true"></span>
+          <span>Connect the tracker and sit comfortably in front of the screen.</span>
+        </div>
+
+        <ol class="simple-flow" aria-label="Recording process">
+          <li><span>1</span><strong>Enter ID</strong></li>
+          <li><span>2</span><strong>Follow dots</strong></li>
+          <li><span>3</span><strong>Record</strong></li>
+          <li><span>4</span><strong>Stop &amp; save</strong></li>
+        </ol>
+      </article>
+
+      <p class="research-note">
+        Experimental community-driver pipeline. Data stays on this PC and is not
+        a Tobii-certified medical or research measurement.
+      </p>
+    </section>
+
+    <section class="workflow-view target-view" id="targetView" aria-labelledby="targetHeading" hidden>
+      <header class="stage-header">
+        <div>
+          <p class="eyebrow" id="targetPhaseLabel">AUTOMATIC CALIBRATION</p>
+          <h1 id="targetHeading" tabindex="-1">Look at the glowing dot</h1>
+          <p id="targetInstruction">
+            Keep your head still and look at the highlighted target until it disappears.
+          </p>
+        </div>
+        <button class="quiet-danger-action" id="cancelWorkflowButton" type="button">
+          Cancel
+        </button>
+      </header>
+
+      <div class="target-surface" id="targetSurface" aria-describedby="targetInstruction targetHoldHint">
+        <div class="target-safe-area" aria-hidden="true"></div>
+        <div class="target-dots" id="targetDots" aria-hidden="true">
+          <div class="target-dot is-active" id="targetDot1" data-target-index="0" data-x="0.50" data-y="0.50" style="--target-x:50%;--target-y:50%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+          <div class="target-dot" id="targetDot2" data-target-index="1" data-x="0.15" data-y="0.15" style="--target-x:15%;--target-y:15%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+          <div class="target-dot" id="targetDot3" data-target-index="2" data-x="0.50" data-y="0.15" style="--target-x:50%;--target-y:15%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+          <div class="target-dot" id="targetDot4" data-target-index="3" data-x="0.85" data-y="0.15" style="--target-x:85%;--target-y:15%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+          <div class="target-dot" id="targetDot5" data-target-index="4" data-x="0.15" data-y="0.50" style="--target-x:15%;--target-y:50%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+          <div class="target-dot" id="targetDot6" data-target-index="5" data-x="0.85" data-y="0.50" style="--target-x:85%;--target-y:50%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+          <div class="target-dot" id="targetDot7" data-target-index="6" data-x="0.15" data-y="0.85" style="--target-x:15%;--target-y:85%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+          <div class="target-dot" id="targetDot8" data-target-index="7" data-x="0.50" data-y="0.85" style="--target-x:50%;--target-y:85%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+          <div class="target-dot" id="targetDot9" data-target-index="8" data-x="0.85" data-y="0.85" style="--target-x:85%;--target-y:85%;">
+            <span class="target-progress-ring"></span><span class="target-core"></span>
+          </div>
+        </div>
+
+        <div class="target-message" id="targetMessage" role="status" aria-live="polite">
+          Hold your gaze on the glowing centre dot.
+        </div>
+      </div>
+
+      <footer class="stage-footer">
+        <div class="eye-status is-waiting" id="eyeStatus">
+          <span class="eye-status-mark" aria-hidden="true"></span>
+          <span id="eyeStatusText">Finding both eyes...</span>
+        </div>
+        <div class="target-progress-copy">
+          <strong id="targetProgressText">Target 1 of 9</strong>
+          <span id="targetHoldHint">Keep looking until the dot fades away.</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <span id="targetProgressBar" style="width:0%"></span>
+        </div>
+      </footer>
+    </section>
+
+    <section
+      class="workflow-view accuracy-result-view"
+      id="accuracyResultView"
+      aria-labelledby="accuracyResultTitle"
+      hidden
+    >
+      <div class="ambient-orbit orbit-one" aria-hidden="true"></div>
+      <div class="ambient-orbit orbit-two" aria-hidden="true"></div>
+
+      <article class="accuracy-result-panel">
+        <header
+          class="accuracy-verdict is-incomplete"
+          id="accuracyVerdict"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <span class="accuracy-verdict-icon" aria-hidden="true">?</span>
+          <div>
+            <p class="eyebrow" id="accuracyVerdictLabel">ACCURACY TEST COMPLETE</p>
+            <h1 id="accuracyResultTitle" tabindex="-1">Test could not be scored</h1>
+            <p id="accuracyResultSummary">
+              There was not enough stable both-eye data to calculate a result.
+            </p>
+          </div>
+        </header>
+
+        <dl class="accuracy-metrics" aria-label="Accuracy test measurements">
+          <div class="accuracy-metric">
+            <dt>Typical target error</dt>
+            <dd>
+              <output id="accuracyMedianError">-</output>
+              <small>Lower is better</small>
+            </dd>
+          </div>
+          <div class="accuracy-metric">
+            <dt>Worst target error</dt>
+            <dd>
+              <output id="accuracyWorstError">-</output>
+              <small>Lower is better</small>
+            </dd>
+          </div>
+          <div class="accuracy-metric">
+            <dt>Gaze stability</dt>
+            <dd>
+              <output id="accuracyPrecision">-</output>
+              <small>Lower is better</small>
+            </dd>
+          </div>
+          <div class="accuracy-metric">
+            <dt>Both-eye samples used</dt>
+            <dd>
+              <output id="accuracyValidity">-</output>
+              <small>Higher is better</small>
+            </dd>
+          </div>
+          <div class="accuracy-metric">
+            <dt>Centre repeat drift</dt>
+            <dd>
+              <output id="accuracyCenterDrift">-</output>
+              <small>Information only - not a pass criterion</small>
+            </dd>
+          </div>
+          <div class="accuracy-metric">
+            <dt>Measurements captured</dt>
+            <dd>
+              <output id="accuracyPointCount">-</output>
+              <small>5 scored positions plus centre repeats</small>
+            </dd>
+          </div>
+        </dl>
+
+        <section
+          class="accuracy-visual-report"
+          id="accuracyVisualReport"
+          aria-labelledby="accuracyVisualReportTitle"
+        >
+          <header class="accuracy-report-heading">
+            <div>
+              <p class="eyebrow">VISUAL REPORT</p>
+              <h2 id="accuracyVisualReportTitle">Target and measured gaze comparison</h2>
+            </div>
+            <p id="accuracyPlotDescription">
+              Each of the five scored targets is compared with the median gaze
+              position recorded while the participant looked at it. Shorter
+              connector lines indicate lower target error.
+            </p>
+          </header>
+
+          <div class="accuracy-report-layout">
+            <figure
+              class="accuracy-plot-card"
+              aria-labelledby="accuracyVisualReportTitle"
+              aria-describedby="accuracyPlotDescription accuracyPlotLegend"
+            >
+              <div class="accuracy-plot-frame">
+                <canvas
+                  id="accuracyPlotCanvas"
+                  width="1200"
+                  height="675"
+                  role="img"
+                  aria-label="Accuracy plot showing screen targets, measured median gaze positions, gaze sample clouds, and target-to-gaze error connectors"
+                >
+                  Your browser cannot display the accuracy plot. The measurements
+                  remain available in the point details table below.
+                </canvas>
+              </div>
+              <figcaption>
+                Positions are shown relative to the recorded fullscreen CSS
+                viewport; the plot preserves that viewport's aspect ratio.
+              </figcaption>
+              <ul
+                class="accuracy-plot-legend"
+                id="accuracyPlotLegend"
+                aria-label="Accuracy plot legend"
+              >
+                <li>
+                  <span class="plot-legend-symbol is-target" aria-hidden="true"></span>
+                  Target
+                </li>
+                <li>
+                  <span class="plot-legend-symbol is-median" aria-hidden="true"></span>
+                  Measured median gaze
+                </li>
+                <li>
+                  <span class="plot-legend-symbol is-samples" aria-hidden="true"></span>
+                  Gaze sample cloud
+                </li>
+                <li>
+                  <span class="plot-legend-symbol is-connector" aria-hidden="true"></span>
+                  Target-to-gaze error
+                </li>
+              </ul>
+            </figure>
+
+            <aside class="accuracy-report-sidebar" aria-label="Report details and interpretation">
+              <section class="accuracy-report-metadata" aria-labelledby="accuracyMetadataTitle">
+                <h3 id="accuracyMetadataTitle">Test details</h3>
+                <dl>
+                  <div>
+                    <dt>Participant ID</dt>
+                    <dd><output id="accuracyReportParticipant">-</output></dd>
+                  </div>
+                  <div>
+                    <dt>Completed</dt>
+                    <dd><output id="accuracyReportDate">-</output></dd>
+                  </div>
+                  <div>
+                    <dt>Test duration</dt>
+                    <dd><output id="accuracyReportDuration">-</output></dd>
+                  </div>
+                  <div>
+                    <dt>Test ID</dt>
+                    <dd><output id="accuracyReportTestId">-</output></dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section class="accuracy-interpretation" aria-labelledby="accuracyInterpretationTitle">
+                <h3 id="accuracyInterpretationTitle">How to read this report</h3>
+                <p id="accuracyReportInterpretation">
+                  Smaller target errors and a tighter sample cloud indicate better
+                  accuracy and stability. Both-eye sample use should be as high as
+                  possible.
+                </p>
+                <ul>
+                  <li><strong>Target error:</strong> lower is better.</li>
+                  <li><strong>Gaze stability:</strong> lower is better.</li>
+                  <li><strong>Both-eye samples:</strong> higher is better.</li>
+                </ul>
+              </section>
+            </aside>
+          </div>
+
+          <section class="accuracy-point-details" aria-labelledby="accuracyPointDetailsTitle">
+            <div class="accuracy-point-heading">
+              <div>
+                <h3 id="accuracyPointDetailsTitle">Scored point details</h3>
+                <p>One row for each position used in the accuracy verdict.</p>
+              </div>
+            </div>
+            <div class="accuracy-point-table-wrap" tabindex="0" role="region" aria-label="Scrollable scored point details">
+              <table class="accuracy-point-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Point</th>
+                    <th scope="col">Target position</th>
+                    <th scope="col">Target error</th>
+                    <th scope="col">Gaze stability</th>
+                    <th scope="col">Both-eye data</th>
+                    <th scope="col">Samples used</th>
+                  </tr>
+                </thead>
+                <tbody id="accuracyPointTableBody">
+                  <tr class="accuracy-point-placeholder">
+                    <td colspan="6">Point measurements will appear after the test is scored.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <div class="accuracy-result-details">
+          <div class="saved-path accuracy-result-path">
+            <span>Test saved folder</span>
+            <output id="accuracyResultPath">recordings</output>
+          </div>
+          <p class="accuracy-result-note" id="accuracyResultNote">
+            This is a local experimental check, not Tobii certification or a
+            validated-instrument accuracy claim. Raw gaze is never moved to make
+            the result pass.
+          </p>
+        </div>
+
+        <div class="accuracy-result-actions">
+          <button
+            class="secondary-action accuracy-download-action"
+            id="downloadAccuracyPngButton"
+            type="button"
+            aria-describedby="accuracyDownloadStatus"
+          >
+            Download report as PNG
+          </button>
+          <button class="primary-action" id="rerunAccuracyButton" type="button">
+            <span>Calibrate &amp; test again</span>
+          </button>
+          <button class="secondary-action" id="backFromAccuracyButton" type="button">
+            Back to recorder
+          </button>
+        </div>
+        <p
+          class="accuracy-download-status"
+          id="accuracyDownloadStatus"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </article>
+    </section>
+
+    <section class="workflow-view recording-view" id="recordingView" aria-labelledby="recordingTitle" hidden>
+      <canvas
+        class="live-gaze-canvas"
+        id="liveGazeCanvas"
+        aria-label="Full-screen live gaze position visualizer"
+        aria-describedby="recordingHint"
+      ></canvas>
+      <div class="visualizer-grid" aria-hidden="true"></div>
+      <div class="visualizer-empty" id="liveGazeEmpty" role="status">
+        Look at the screen to begin the live visualizer
+      </div>
+
+      <header class="recording-header">
+        <div class="recording-identity">
+          <div class="recording-state" id="recordingStatus">
+            <span aria-hidden="true"></span>
+            <strong id="recordingTitle" tabindex="-1">Recording</strong>
+          </div>
+          <p>Participant <b id="recordingParticipant">-</b></p>
+        </div>
+
+        <time class="recording-timer" id="recordingTimer" datetime="PT0S">00:00:00</time>
+
+        <button class="stop-save-action" id="stopSaveButton" type="button">
+          <span class="stop-icon" aria-hidden="true"></span>
+          <span>Stop &amp; save</span>
+        </button>
+      </header>
+
+      <aside class="live-readout" aria-label="Live eye data">
+        <div>
+          <span>Gaze</span>
+          <strong id="liveGazeCoordinates">x - &nbsp; y -</strong>
+        </div>
+        <div>
+          <span>Eyes</span>
+          <strong id="liveGazeValidity">Waiting</strong>
+        </div>
+        <div>
+          <span>Left pupil</span>
+          <strong><b id="livePupilLeft">-</b> mm</strong>
+        </div>
+        <div>
+          <span>Right pupil</span>
+          <strong><b id="livePupilRight">-</b> mm</strong>
+        </div>
+        <div>
+          <span>Sample rate</span>
+          <strong><b id="liveSampleRate">-</b> Hz</strong>
+        </div>
+        <div>
+          <span>Saved samples</span>
+          <strong id="liveSampleCount">0</strong>
+        </div>
+      </aside>
+
+      <p class="recording-hint" id="recordingHint">
+        The moving marker is a visual preview. Raw gaze and pupil data are saved without visual smoothing.
+      </p>
+    </section>
+  </main>
+
+  <div class="blocking-overlay" id="savingOverlay" hidden role="status" aria-live="assertive">
+    <div class="saving-spinner" aria-hidden="true"></div>
+    <strong id="savingTitle">Saving the recording...</strong>
+    <span id="savingMessage">Please keep this window open.</span>
+  </div>
+
+  <div class="dialog-overlay" id="saveDialog" hidden>
+    <section class="result-dialog success-dialog" role="dialog" aria-modal="true" aria-labelledby="saveDialogTitle">
+      <span class="result-icon success-icon" aria-hidden="true">✓</span>
+      <p class="eyebrow">RECORDING SAVED</p>
+      <h2 id="saveDialogTitle">Your eye data is safe</h2>
+      <p id="saveDialogSummary">The recording was saved automatically in this project's recordings folder.</p>
+      <div class="saved-path">
+        <span>Saved folder</span>
+        <output id="savedFilePath">recordings</output>
+      </div>
+      <button class="primary-action compact-action" id="newSessionButton" type="button">
+        Record another participant
+      </button>
+    </section>
+  </div>
+
+  <div class="dialog-overlay" id="errorDialog" hidden>
+    <section class="result-dialog error-dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="errorTitle" aria-describedby="errorMessage">
+      <span class="result-icon error-icon" aria-hidden="true">!</span>
+      <p class="eyebrow">ATTENTION NEEDED</p>
+      <h2 id="errorTitle">The recorder needs help</h2>
+      <p id="errorMessage">Check the tracker connection and try again.</p>
+      <div class="dialog-actions">
+        <button class="primary-action compact-action" id="retryWorkflowButton" type="button">Try again</button>
+        <button class="secondary-action" id="backToSetupButton" type="button">Back to participant ID</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="sr-only" id="workflowAnnouncement" aria-live="assertive" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript-message">JavaScript must be enabled to use the eye data recorder.</div>
+  </noscript>
+
+  <script src="/simple.js" defer></script>
+</body>
+</html>

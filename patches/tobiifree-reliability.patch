@@ -1,0 +1,119 @@
+diff --git a/applications/tobiifreed/src/main.zig b/applications/tobiifreed/src/main.zig
+index 7245559..e2df07a 100644
+--- a/applications/tobiifreed/src/main.zig
++++ b/applications/tobiifreed/src/main.zig
+@@ -31,6 +31,9 @@ var tracker: Tracker = undefined;
+ var server: Server = undefined;
+ var ws: ?WsServer = null;
+ var quit: bool = false;
++// Serializes libusb/core state and socket mutation reached by callbacks.
++var io_mutex: std.Thread.Mutex = .{};
++var main_waiting: std.atomic.Value(bool) = std.atomic.Value(bool).init(false);
+ 
+ // ── Gaze ring buffer: USB thread → main thread ─────────────────────
+ //
+@@ -39,7 +41,7 @@ var quit: bool = false;
+ // A pipe notifies the main thread that new data is available so it
+ // can block on poll() instead of busy-spinning.
+ 
+-const GAZE_RING_SIZE = 64;
++const GAZE_RING_SIZE = 1024;
+ var gaze_ring: [GAZE_RING_SIZE]core.GazeSample = undefined;
+ var gaze_write: std.atomic.Value(u32) = std.atomic.Value(u32).init(0);
+ var gaze_read: u32 = 0; // only touched by main thread
+@@ -62,6 +64,13 @@ fn drainGaze() void {
+     _ = std.posix.read(notify_pipe[0], &drain_buf) catch {};
+ 
+     const w = gaze_write.load(.acquire);
++    const available = w -% gaze_read;
++    if (available > GAZE_RING_SIZE) {
++        const dropped = available - GAZE_RING_SIZE;
++        log.warn("gaze ring overrun: dropped {d} samples", .{dropped});
++        // Resume at the oldest sample that has not been overwritten.
++        gaze_read = w -% @as(u32, GAZE_RING_SIZE);
++    }
+     while (gaze_read != w) {
+         const sample = &gaze_ring[gaze_read % GAZE_RING_SIZE];
+         gaze_count += 1;
+@@ -149,6 +158,8 @@ fn onResponse(request_id: u32, payload_ptr: [*]const u8, payload_len: u32) void {
+ /// Forward a daemon-protocol command to the USB tracker.
+ /// Called by server.zig and ws_server.zig when they receive a forwardable command.
+ fn forwardCommand(client_fd: std.posix.fd_t, cmd_type: u8, payload: []const u8, is_ws: bool) void {
++    // Called only from the main loop while io_mutex is held. Do not relock:
++    // synchronous calibration must retain exclusive USB/core ownership.
+     const cmd = std.meta.intToEnum(proto.Cmd, cmd_type) catch {
+         log.warn("unknown cmd 0x{x:0>2} from fd={}", .{ cmd_type, client_fd });
+         return;
+@@ -184,7 +195,7 @@ fn forwardCommand(client_fd: std.posix.fd_t, cmd_type: u8, payload: []const u8,
+ 
+         // Single request/response commands — forwarded to USB, response routed back.
+         .get_display_area, .set_display_area, .set_display_area_corners,
+-        .add_calibration_point => {
++        .add_calibration_point, .cancel_calibration => {
+             const request_id = buildRequest(cmd, payload) orelse {
+                 log.warn("failed to build request for cmd=0x{x:0>2} (bad payload len={})", .{ cmd_type, payload.len });
+                 return;
+@@ -226,6 +237,7 @@ fn buildRequest(cmd: proto.Cmd, payload: []const u8) ?u32 {
+             @memcpy(std.mem.asBytes(&f), payload[0..16]);
+             break :blk core.request_cal_add_point(f[0], f[1], 0);
+         },
++        .cancel_calibration => core.request_close_realm(core.cal_start_realm_id()),
+         .subscribe, .disconnect, .start_calibration, .finish_calibration, .cal_apply => null,
+     };
+ }
+@@ -468,5 +481,8 @@ pub fn main() void {
+     // Main loop — poll on notification pipe + short timeout for socket I/O.
+     while (!quit) {
++        main_waiting.store(true, .release);
++        io_mutex.lock();
++        main_waiting.store(false, .release);
+         // Check for gaze data from USB thread.
+         drainGaze();
+         // Service client connections.
+@@ -476,6 +492,7 @@ pub fn main() void {
+             w.acceptClients();
+             w.readClients();
+         }
++        io_mutex.unlock();
+         // Sleep briefly to avoid busy-spinning on socket I/O.
+         // The pipe notification + this short sleep gives ~1ms latency.
+         std.Thread.sleep(1_000_000); // 1ms
+@@ -557,7 +579,13 @@ fn usbThreadFn() void {
+ fn usbThreadFn() void {
+     log.info("USB thread started", .{});
+     while (!quit) {
++        if (main_waiting.load(.acquire)) {
++            std.Thread.sleep(100_000); // 0.1ms: let the waiting main loop take the mutex.
++            continue;
++        }
++        io_mutex.lock();
+         tracker.poll();
++        io_mutex.unlock();
+     }
+     log.info("USB thread stopped", .{});
+ }
+diff --git a/driver/src/tobiifree_core.zig b/driver/src/tobiifree_core.zig
+index 8ccf343..9e6dbf2 100644
+--- a/driver/src/tobiifree_core.zig
++++ b/driver/src/tobiifree_core.zig
+@@ -1048,7 +1048,7 @@ var next_req_id: u32 = 1;
+ 
+ // Dedicated out buffer so request_* returns only a length; JS copies it
+ // via take_session_out (or reads directly at session_out_ptr).
+-var session_out: [512]u8 = undefined;
++var session_out: [8192]u8 = undefined;
+ var session_out_len: usize = 0;
+ 
+ fn pendingInsert(seq: u32, req_id: u32) void {
+diff --git a/driver/src/daemon_protocol.zig b/driver/src/daemon_protocol.zig
+index f53fcd8..0e3a047 100644
+--- a/driver/src/daemon_protocol.zig
++++ b/driver/src/daemon_protocol.zig
+@@ -38,6 +38,7 @@ pub const Cmd = enum(u8) {
+     add_calibration_point = 0x21,
+     finish_calibration = 0x22,
+     cal_apply = 0x23,
++    cancel_calibration = 0x24,
+     disconnect = 0xFF,
+ };
+ 

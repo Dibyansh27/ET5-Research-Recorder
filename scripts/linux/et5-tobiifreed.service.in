@@ -1,0 +1,26 @@
+[Unit]
+Description=ET5 Research Recorder - TobiiFree USB daemon
+Documentation=https://github.com/Aetherall/tobiifree
+After=local-fs.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@ET5_USER@
+Group=@ET5_GROUP@
+SupplementaryGroups=tobii
+WorkingDirectory=@ET5_SOURCE@
+Environment="HOME=@ET5_HOME@"
+ExecStart=@ET5_RUNTIME@/bin/tobiifreed --ws 127.0.0.1:7081
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+KillSignal=SIGINT
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

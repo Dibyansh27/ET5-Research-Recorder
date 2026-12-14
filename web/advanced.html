@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ET5 Research Recorder</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to recorder controls</a>
+
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div>
+        <p class="eyebrow">LOCAL RESEARCH TOOL</p>
+        <h1>ET5 Research Recorder</h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="build-chip" id="buildChip">API v2</span>
+      <button class="button button-secondary" id="refreshButton" type="button">Refresh status</button>
+    </div>
+  </header>
+
+  <section class="connection-banner state-checking" id="connectionBanner" aria-live="polite">
+    <div class="connection-icon" aria-hidden="true"><span></span></div>
+    <div class="connection-copy">
+      <strong id="connectionTitle">Checking the tracker…</strong>
+      <span id="connectionDetail">Looking for the local recorder and daemon.</span>
+    </div>
+    <dl class="connection-facts" aria-label="Connection details">
+      <div><dt>Recorder</dt><dd id="serverState">Checking</dd></div>
+      <div><dt>Tracker daemon</dt><dd id="daemonState">Checking</dd></div>
+      <div><dt>Last sample</dt><dd id="lastSampleTime">—</dd></div>
+    </dl>
+    <button class="button button-primary" id="connectButton" type="button">Connect tracker</button>
+  </section>
+
+  <aside class="warning-panel" aria-label="Important research warning">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.7 20h18.6L12 3Zm0 5.2v6.2m0 2.8v.1"/></svg>
+    <div>
+      <strong>Experimental, non-validated research pipeline</strong>
+      <p>This project reads an unsupported community protocol from gaming hardware. It is not a Tobii research SDK and must not be presented as a medically or scientifically validated instrument. Calibration belongs to one participant, monitor, tracker position, and mounting setup—recalibrate whenever any of those changes.</p>
+    </div>
+  </aside>
+
+  <main id="main" class="dashboard">
+    <section class="card setup-card" aria-labelledby="setupHeading">
+      <div class="card-heading">
+        <div class="step-number">1</div>
+        <div>
+          <p class="eyebrow">SESSION SETUP</p>
+          <h2 id="setupHeading">Name this recording</h2>
+          <p>Use a coded participant ID. Avoid names or other personal information.</p>
+        </div>
+      </div>
+
+      <form id="sessionForm" autocomplete="off">
+        <div class="form-grid">
+          <label>
+            <span>Participant ID <b aria-label="required">*</b></span>
+            <input id="participantId" name="participant_id" required maxlength="80" placeholder="e.g. P-001">
+          </label>
+          <label>
+            <span>Session label</span>
+            <input id="sessionLabel" name="session_label" maxlength="100" placeholder="e.g. Baseline visit">
+          </label>
+          <label>
+            <span>Starting trial</span>
+            <input id="startingTrial" name="trial_id" maxlength="80" value="1" placeholder="1">
+          </label>
+          <label>
+            <span>Protocol / study</span>
+            <input id="protocolName" name="protocol" maxlength="120" placeholder="Optional protocol name">
+          </label>
+        </div>
+        <label class="full-field">
+          <span>Operator notes</span>
+          <textarea id="sessionNotes" name="notes" rows="2" maxlength="1000" placeholder="Optional non-identifying setup notes"></textarea>
+        </label>
+        <div class="session-actions">
+          <button class="button button-record" id="startSessionButton" type="submit">
+            <span class="record-dot" aria-hidden="true"></span> Start recording
+          </button>
+          <button class="button button-danger" id="stopSessionButton" type="button" disabled>Stop &amp; save</button>
+          <div class="session-state" id="sessionState" aria-live="polite">
+            <span class="status-dot"></span>
+            <span>No active recording</span>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card context-card" aria-labelledby="contextHeading">
+      <div class="card-heading compact">
+        <div class="step-number">2</div>
+        <div>
+          <p class="eyebrow">EXPERIMENT CONTEXT</p>
+          <h2 id="contextHeading">Mark phases and trials</h2>
+          <p>Changes are written beside subsequent gaze samples.</p>
+        </div>
+      </div>
+
+      <div class="context-grid">
+        <label>
+          <span>Phase</span>
+          <select id="phaseSelect">
+            <option value="setup">Setup</option>
+            <option value="baseline">Baseline</option>
+            <option value="calibration">Calibration</option>
+            <option value="validation">Validation</option>
+            <option value="task">Task</option>
+            <option value="rest">Rest</option>
+            <option value="complete">Complete</option>
+          </select>
+        </label>
+        <label>
+          <span>Trial ID</span>
+          <input id="trialId" maxlength="80" value="1" placeholder="Trial ID">
+        </label>
+        <button class="button button-secondary align-end" id="applyContextButton" type="button">Apply context</button>
+        <button class="button button-secondary align-end" id="nextTrialButton" type="button">Next numeric trial</button>
+      </div>
+
+      <div class="marker-row">
+        <label class="marker-input">
+          <span>Marker label</span>
+          <input id="markerLabel" maxlength="120" placeholder="e.g. stimulus_onset">
+        </label>
+        <button class="button button-accent" id="markerButton" type="button">Add timestamped marker</button>
+      </div>
+      <p class="helper" id="contextSummary">Current: setup · trial 1</p>
+    </section>
+
+    <section class="quality-grid" aria-label="Live recording quality">
+      <article class="metric-card">
+        <span class="metric-label">Sample rate</span>
+        <strong id="rateMetric">—</strong>
+        <span class="metric-unit">Hz (SSE preview)</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Valid binocular</span>
+        <strong id="validMetric">—</strong>
+        <span class="metric-unit">recent preview</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Frame gaps</span>
+        <strong id="gapMetric">0</strong>
+        <span class="metric-unit">reported by recorder</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Saved samples</span>
+        <strong id="sampleMetric">0</strong>
+        <span class="metric-unit" id="sampleMetricHint">no session</span>
+      </article>
+    </section>
+
+    <section class="visual-grid">
+      <article class="card gaze-card" aria-labelledby="gazeHeading">
+        <div class="panel-title">
+          <div>
+            <p class="eyebrow">LIVE PREVIEW</p>
+            <h2 id="gazeHeading">Gaze position</h2>
+          </div>
+          <div class="panel-actions">
+            <div class="legend"><span class="legend-dot gaze"></span>Combined filtered gaze</div>
+            <button class="button button-secondary" id="openGazeLabButton" type="button">Open full-screen gaze</button>
+          </div>
+        </div>
+        <div class="canvas-shell gaze-shell">
+          <canvas id="gazeCanvas" aria-label="Live normalized gaze position including out-of-bounds area"></canvas>
+          <div class="canvas-empty" id="gazeEmpty">Waiting for gaze samples</div>
+        </div>
+        <div class="gaze-readout">
+          <span id="gazeCoordinates">x — · y —</span>
+          <span id="gazeValidity" class="data-pill neutral">No data</span>
+        </div>
+        <p class="chart-note">The outlined inner rectangle is the normalized display (0–1). The surrounding area deliberately shows off-screen values. Invalid values are retained and marked; they are never silently clamped.</p>
+      </article>
+
+      <article class="card pupil-card" aria-labelledby="pupilHeading">
+        <div class="panel-title">
+          <div>
+            <p class="eyebrow">LAST 20 SECONDS</p>
+            <h2 id="pupilHeading">Pupil diameter</h2>
+          </div>
+          <div class="legend-group">
+            <div class="legend"><span class="legend-line left-eye"></span>Left</div>
+            <div class="legend"><span class="legend-line right-eye"></span>Right</div>
+          </div>
+        </div>
+        <div class="canvas-shell pupil-shell">
+          <canvas id="pupilCanvas" aria-label="Left and right pupil diameter chart with gaps for invalid samples"></canvas>
+          <div class="canvas-empty" id="pupilEmpty">Waiting for pupil samples</div>
+        </div>
+        <div class="pupil-readout">
+          <span>Left <b id="pupilLeft">—</b> mm</span>
+          <span>Right <b id="pupilRight">—</b> mm</span>
+        </div>
+        <p class="chart-note">Broken lines and red ticks are invalid or missing eye samples—not zero-millimetre pupils. The device exposes diameter, not pupil-centre image coordinates.</p>
+      </article>
+    </section>
+
+    <section class="card data-card" aria-labelledby="dataHeading">
+      <div class="panel-title">
+        <div>
+          <p class="eyebrow">SUPPORTED STREAM FIELDS</p>
+          <h2 id="dataHeading">Latest sample</h2>
+        </div>
+        <div class="data-actions">
+          <span class="data-pill neutral" id="streamState">Stream connecting</span>
+          <button class="button button-quiet" id="copySampleButton" type="button">Copy JSON</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Group</th><th>Field</th><th>Value</th><th>Unit / space</th><th>State</th></tr></thead>
+          <tbody id="fieldTableBody"></tbody>
+        </table>
+      </div>
+      <p class="chart-note">This table lists fields exposed by this experimental decoder. It does not expose pupil-centre camera coordinates, eye openness, confidence probability, head pose, fixation/saccade/blink classifications, camera images, or every possible internal device value.</p>
+    </section>
+
+    <section class="card calibration-card" aria-labelledby="calibrationHeading">
+      <div class="card-heading">
+        <div class="step-number">3</div>
+        <div>
+          <p class="eyebrow">EXPLICIT CALIBRATION</p>
+          <h2 id="calibrationHeading">Calibrate and validate the setup</h2>
+          <p>A saved profile is never applied automatically. Run a new calibration for each participant and whenever the monitor, tracker mount, viewing position, or PC setup changes.</p>
+        </div>
+      </div>
+
+      <div class="calibration-layout">
+        <div class="calibration-start">
+          <label>
+            <span>Profile name</span>
+            <input id="profileName" maxlength="120" placeholder="e.g. P-001 · monitor A · visit 1">
+          </label>
+          <fieldset class="geometry-fieldset">
+            <legend>Optional measured geometry</legend>
+            <div class="geometry-grid">
+              <label>
+                <span>Display width</span>
+                <span class="input-with-unit">
+                  <input id="displayWidthMm" type="number" min="50" max="5000" step="0.1" inputmode="decimal" placeholder="e.g. 527">
+                  <b>mm</b>
+                </span>
+              </label>
+              <label>
+                <span>Display height</span>
+                <span class="input-with-unit">
+                  <input id="displayHeightMm" type="number" min="50" max="5000" step="0.1" inputmode="decimal" placeholder="e.g. 296">
+                  <b>mm</b>
+                </span>
+              </label>
+              <label>
+                <span>Viewing distance</span>
+                <span class="input-with-unit">
+                  <input id="viewingDistanceMm" type="number" min="100" max="5000" step="0.1" inputmode="decimal" placeholder="e.g. 650">
+                  <b>mm</b>
+                </span>
+              </label>
+            </div>
+            <p>Measure the visible display area and eye-to-screen distance. Leave all three fields empty if they have not been measured.</p>
+          </fieldset>
+          <ul class="checklist">
+            <li>Tracker is firmly mounted and centred.</li>
+            <li>Participant is comfortably positioned.</li>
+            <li>The browser is on the tracker’s monitor.</li>
+            <li>Room lighting is stable and reflections are limited.</li>
+          </ul>
+          <div class="calibration-actions">
+            <button class="button button-primary" id="startCalibrationButton" type="button">Calibrate + run accuracy test</button>
+            <button class="button button-secondary" id="startAccuracyButton" type="button" disabled>Run accuracy test with current calibration</button>
+          </div>
+          <div class="accuracy-readiness">
+            <span class="data-pill neutral" id="accuracyReadiness" aria-live="polite">Calibration required</span>
+            <p>The accuracy test uses separate targets and never changes raw gaze samples. Recalibrate after participant, monitor, tracker, or seating changes.</p>
+          </div>
+          <p class="accuracy-caveat"><strong>Experiment-integrity note:</strong> the live gaze cursor is hidden while accuracy points are being scored so the participant cannot chase it. Degree-of-visual-angle results are available only when all three measured-geometry fields are provided; otherwise results remain in normalized display units and pixels.</p>
+          <p class="helper"><strong>Start a recording first</strong> so calibration, accuracy samples, targets, and timestamps are saved. Calibration collects the centre first and then eight positions. The independent accuracy-and-precision test follows it in the same fullscreen workflow.</p>
+        </div>
+
+        <div class="profiles-panel">
+          <div class="profiles-heading">
+            <h3>Saved profiles</h3>
+            <button class="button button-quiet" id="refreshProfilesButton" type="button">Refresh</button>
+          </div>
+          <div id="profilesList" class="profiles-list">
+            <p class="empty-state">Loading saved calibration profiles…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Data remains on this PC unless you move it. Check consent, privacy, retention, and institutional requirements before collecting participant data.</p>
+  </footer>
+
+  <div class="calibration-overlay" id="calibrationOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="calibrationWizardTitle">
+    <div class="calibration-topbar">
+      <div>
+        <p class="eyebrow" id="calibrationModeLabel">9-POINT CALIBRATION</p>
+        <h2 id="calibrationWizardTitle">Point <span id="calibrationPointNumber">1</span> of <span id="calibrationPointTotal">9</span></h2>
+      </div>
+      <div class="calibration-live-status">
+        <span id="calibrationEyeStatus" class="data-pill neutral">Waiting for eyes</span>
+        <button class="button button-danger" id="cancelCalibrationButton" type="button">Cancel</button>
+      </div>
+    </div>
+    <p class="calibration-instruction" id="calibrationInstruction">Ask the participant to look at the target. Click the target when their gaze is steady.</p>
+    <button class="calibration-target" id="calibrationTarget" type="button" aria-label="Capture calibration target">
+      <span class="target-ring"></span><span class="target-core"></span>
+    </button>
+    <section class="validation-result accuracy-result-panel" id="validationResult" hidden aria-live="polite">
+      <div class="accuracy-result-heading">
+        <div>
+          <p class="eyebrow">ACCURACY &amp; PRECISION TEST COMPLETE</p>
+          <h3 id="validationResultTitle">Review result</h3>
+          <p id="validationResultSummary"></p>
+        </div>
+        <span class="data-pill neutral" id="accuracyResultState">Result pending</span>
+      </div>
+
+      <dl class="accuracy-metrics" id="validationResultMetrics"></dl>
+
+      <div class="accuracy-result-grid">
+        <section class="accuracy-map-panel" aria-labelledby="accuracyMapHeading">
+          <div class="accuracy-section-heading">
+            <div>
+              <h4 id="accuracyMapHeading">Target-to-gaze error map</h4>
+              <p>Bullseyes are requested targets, dots are valid gaze samples, diamonds are robust centres, and lines show directional error.</p>
+            </div>
+          </div>
+          <div class="accuracy-canvas-shell">
+            <canvas id="accuracyResultCanvas" aria-label="Accuracy result map showing target positions, measured gaze samples, robust centres, and error vectors"></canvas>
+            <div class="accuracy-map-legend" aria-hidden="true">
+              <span><i class="target-symbol"></i>Target</span>
+              <span><i class="sample-symbol"></i>Analyzed sample</span>
+              <span><i class="centre-symbol"></i>Robust centre</span>
+              <span><i class="vector-symbol"></i>Error vector</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="accuracy-diagnosis" aria-labelledby="accuracyDiagnosisHeading">
+          <h4 id="accuracyDiagnosisHeading">What to check</h4>
+          <ul id="accuracyDiagnosisList">
+            <li>Results and corrective guidance will appear after the test.</li>
+          </ul>
+          <p>Corrections always require repositioning or recalibration followed by an independent retest. This tool never snaps recorded gaze to the targets.</p>
+        </aside>
+      </div>
+
+      <section class="accuracy-point-results" aria-labelledby="accuracyPointHeading">
+        <div class="accuracy-section-heading">
+          <div>
+            <h4 id="accuracyPointHeading">Per-point measurements</h4>
+            <p>The table is the accessible text equivalent of the error map.</p>
+          </div>
+        </div>
+        <div class="table-wrap accuracy-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Point</th>
+                <th>Target</th>
+                <th>Robust gaze centre</th>
+                <th>Accuracy error</th>
+                <th>Precision</th>
+                <th>Valid samples</th>
+                <th>Binocular</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody id="accuracyPointTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="validation-caveat">Accuracy and precision are experimental measurements from this local, unsupported gaming-device pipeline. Pixel values are CSS viewport pixels. The plotted sample cloud can be a stored subset while the numeric metrics use every analyzed sample. Degrees require measured display geometry and viewing distance. A local quality result is not Tobii certification or medical/research-device validation.</p>
+      <div class="accuracy-result-actions">
+        <button class="button button-primary" id="recalibrateButton" type="button">Recalibrate and retest</button>
+        <button class="button button-secondary" id="repeatAccuracyButton" type="button">Repeat accuracy test</button>
+        <button class="button button-secondary" id="downloadAccuracyPngButton" type="button" aria-describedby="accuracyDownloadStatus">Download visual report (PNG)</button>
+        <button class="button button-secondary" id="downloadAccuracyButton" type="button">Download JSON</button>
+        <button class="button button-quiet" id="closeValidationButton" type="button">Close and continue</button>
+      </div>
+      <p class="accuracy-download-status" id="accuracyDownloadStatus" role="status" aria-live="polite"></p>
+    </section>
+    <div class="calibration-progress" aria-label="Calibration progress"><span id="calibrationProgress"></span></div>
+  </div>
+
+  <div class="gaze-lab-overlay" id="gazeLabOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="gazeLabTitle">
+    <header class="gaze-lab-topbar">
+      <div>
+        <p class="eyebrow">FULL-SCREEN LIVE VISUALIZER</p>
+        <h2 id="gazeLabTitle">Gaze lab</h2>
+      </div>
+      <div class="gaze-lab-top-actions">
+        <span class="data-pill neutral" id="gazeLabStatus" aria-live="polite">Waiting for gaze</span>
+        <button class="button button-danger" id="closeGazeLabButton" type="button">Exit full screen</button>
+      </div>
+    </header>
+
+    <div class="gaze-lab-stage">
+      <canvas id="gazeLabCanvas" aria-label="Full-screen live gaze visualization mapped to the normalized display"></canvas>
+      <div class="gaze-lab-screen-labels" aria-hidden="true">
+        <span>(0, 0)</span>
+        <span>(1, 0)</span>
+        <span>(0, 1)</span>
+        <span>(1, 1)</span>
+      </div>
+      <p class="gaze-lab-empty" id="gazeLabEmpty">Look at the tracked display to begin</p>
+    </div>
+
+    <aside class="gaze-lab-dock" aria-label="Gaze visualizer controls and live values">
+      <div class="gaze-lab-readouts">
+        <div><span>Coordinates</span><strong id="gazeLabCoordinates">x — · y —</strong></div>
+        <div><span>Preview rate</span><strong id="gazeLabRate">— Hz</strong></div>
+        <div><span>Validity</span><strong id="gazeLabValidity">No data</strong></div>
+      </div>
+      <div class="gaze-lab-controls">
+        <label>
+          <span>Gaze source</span>
+          <select id="gazeLabSource">
+            <option value="filtered">Combined filtered</option>
+            <option value="unfiltered">Combined unfiltered</option>
+          </select>
+        </label>
+        <label class="toggle-control">
+          <input id="gazeLabShowTrail" type="checkbox" checked>
+          <span>Show recent trail</span>
+        </label>
+        <label class="toggle-control">
+          <input id="gazeLabShowEyes" type="checkbox" checked>
+          <span>Show left/right eye ghosts</span>
+        </label>
+      </div>
+      <p>This display is a visual aid, not an accuracy score. Display smoothing or trails never modify the raw data saved by the recorder.</p>
+    </aside>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

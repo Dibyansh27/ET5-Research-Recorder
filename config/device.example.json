@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "distro": "Ubuntu-24.04",
+  "hardwareId": "2104:0313",
+  "serial": "",
+  "repositoryUrl": "https://github.com/Aetherall/tobiifree.git",
+  "repositoryCommit": "d303e47fa1a6cac452eedd157d3efb0dd08e3732",
+  "windowsNodeVersion": "22.22.2",
+  "windowsNodeSha256": "7c93e9d92bf68c07182b471aa187e35ee6cd08ef0f24ab060dfff605fcc1c57c",
+  "webSocketUrl": "ws://127.0.0.1:7081",
+  "applicationUrl": "http://127.0.0.1:5174",
+  "healthUrl": "http://127.0.0.1:5174/api/health"
+}

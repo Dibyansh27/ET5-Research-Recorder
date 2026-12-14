@@ -1,0 +1,2 @@
+# Tobii Eye Tracker 5 runtime. Limit raw USB access to the dedicated group.
+SUBSYSTEM=="usb", ATTR{idVendor}=="2104", ATTR{idProduct}=="0313", GROUP="tobii", MODE="0660", TAG+="uaccess"

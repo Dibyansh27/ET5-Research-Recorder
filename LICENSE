@@ -1,0 +1,20 @@
+ET5 Research Recorder
+
+Copyright (C) 2026 ET5 Research Recorder contributors
+
+This project is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License.
+
+This project is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The authoritative GPL-3.0 text is available at:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+SPDX-License-Identifier: GPL-3.0-only
+
+The independently maintained Aetherall/tobiifree component is also licensed
+under GPL-3.0. Its complete source and LICENSE are cloned at installation time;
+see THIRD_PARTY_NOTICES.md for the pinned revision and source offer details.
